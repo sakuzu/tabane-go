@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go-version: ["1.26", stable]
+    defaults:
+      run:
+        working-directory: tabane-go
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tabane-go
+      # The test vectors, read from a clone next to this one
+      - uses: actions/checkout@v7
+        with:
+          repository: sakuzu/tabane
+          path: tabane
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache-dependency-path: tabane-go/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: npx --yes markdownlint-cli@0.49.1 "**/*.md"
